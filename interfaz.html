@@ -1,0 +1,1188 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CECAR — Sistema de Asignación Académica</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --navy: #1A6E2F;
+  --navy2: #0F4D1E;
+  --gold: #F0C800;
+  --gold-light: #FEFBE8;
+  --gold-dark: #C8A000;
+  --blue: #2563eb;
+  --blue-light: #dbeafe;
+  --teal: #0d9488;
+  --teal-light: #ccfbf1;
+  --amber: #d97706;
+  --amber-light: #fef3c7;
+  --red: #dc2626;
+  --red-light: #fee2e2;
+  --green: #16a34a;
+  --green-light: #dcfce7;
+  --gray50: #f8fafc;
+  --gray100: #f1f5f9;
+  --gray200: #e2e8f0;
+  --gray400: #94a3b8;
+  --gray600: #475569;
+  --gray800: #1e293b;
+  --white: #ffffff;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--gray100);color:var(--gray800);font-size:14px;line-height:1.6;}
+.screen{display:none;}
+.screen.active{display:flex;min-height:100vh;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:220px;background:linear-gradient(180deg,#1A6E2F 0%,#0F4D1E 100%);color:var(--white);flex-shrink:0;display:flex;flex-direction:column;border-right:3px solid var(--gold);}
+.sidebar-logo{padding:14px 16px 12px;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.18);}
+.sidebar-logo svg{width:100%;height:auto;display:block;}
+.sidebar-user{padding:10px 14px;background:rgba(255,255,255,0.07);margin:10px 10px 0;border-radius:var(--radius);border-left:2px solid var(--gold);}
+.sidebar-user .role{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);opacity:0.85;}
+.sidebar-user .name{font-size:13px;font-weight:500;color:var(--white);}
+.sidebar-nav{padding:14px 0;flex:1;}
+.nav-section{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.35);padding:8px 18px 4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 18px;font-size:13px;color:rgba(255,255,255,0.65);cursor:pointer;transition:all .15s;border-left:2px solid transparent;}
+.nav-item:hover{color:var(--white);background:rgba(255,255,255,0.07);}
+.nav-item.active{color:var(--white);background:rgba(240,200,0,0.2);border-left-color:var(--gold);}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{height:52px;background:var(--white);border-bottom:2px solid var(--gold);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;}
+.topbar-title{font-size:15px;font-weight:600;color:var(--navy);flex:1;}
+.topbar-periodo{background:var(--blue-light);color:var(--blue);font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;font-family:'DM Mono',monospace;}
+.content{flex:1;overflow-y:auto;padding:24px;padding-bottom:72px;}
+
+/* ── CARDS ── */
+.card{background:var(--white);border:1px solid var(--gray200);border-radius:var(--radius-lg);box-shadow:var(--shadow);}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--gray200);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:14px;font-weight:600;color:var(--navy);}
+.card-body{padding:20px;}
+
+/* ── STATS ROW ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.stat{background:var(--white);border:1px solid var(--gray200);border-radius:var(--radius-lg);padding:16px 18px;border-top:3px solid var(--gold);}
+.stat:nth-child(1){border-top-color:var(--blue);}
+.stat:nth-child(2){border-top-color:var(--green);}
+.stat:nth-child(3){border-top-color:var(--amber);}
+.stat:nth-child(4){border-top-color:var(--red);}
+.stat-label{font-size:11px;color:var(--gray400);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.stat-value{font-size:24px;font-weight:600;color:var(--navy);font-family:'DM Mono',monospace;}
+.stat-sub{font-size:11px;color:var(--gray400);margin-top:2px;}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl th{background:var(--gray50);color:var(--gray600);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:9px 12px;text-align:left;border-bottom:1px solid var(--gray200);}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--gray100);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:var(--gray50);}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;}
+.badge-green{background:var(--green-light);color:var(--green);}
+.badge-amber{background:var(--amber-light);color:var(--amber);}
+.badge-red{background:var(--red-light);color:var(--red);}
+.badge-blue{background:var(--blue-light);color:var(--blue);}
+.badge-gray{background:var(--gray100);color:var(--gray600);}
+.badge-teal{background:var(--teal-light);color:var(--teal);}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s;font-family:'DM Sans',sans-serif;}
+.btn-primary{background:var(--blue);color:var(--white);}
+.btn-primary:hover{background:#1d4ed8;}
+.btn-secondary{background:var(--white);color:var(--gray800);border:1px solid var(--gray200);}
+.btn-secondary:hover{background:var(--gray50);}
+.btn-danger{background:var(--red-light);color:var(--red);border:1px solid #fca5a5;}
+.btn-sm{padding:4px 10px;font-size:12px;}
+.btn-teal{background:var(--teal);color:var(--white);}
+.btn-gold{background:var(--gold);color:#1A6E2F;font-weight:600;}
+.btn-gold:hover{background:var(--gold-dark);}
+
+/* ── FORM ── */
+.form-grid{display:grid;gap:14px;}
+.form-grid-2{grid-template-columns:1fr 1fr;}
+.form-grid-3{grid-template-columns:1fr 1fr 1fr;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-label{font-size:12px;font-weight:500;color:var(--gray600);}
+.form-input,.form-select,.form-textarea{padding:8px 12px;border:1px solid var(--gray200);border-radius:var(--radius);font-size:13px;font-family:'DM Sans',sans-serif;color:var(--gray800);background:var(--white);transition:border .15s;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,0.08);}
+.form-textarea{resize:vertical;min-height:70px;}
+.form-hint{font-size:11px;color:var(--gray400);}
+
+/* ── SEMAFORO ── */
+.semaforo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;}
+.semaforo-item{border:1px solid var(--gray200);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:10px;}
+.semaforo-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.s-enviado{background:#16a34a;}
+.s-borrador{background:#d97706;}
+.s-pendiente{background:#94a3b8;}
+.semaforo-prog{font-size:12px;font-weight:500;flex:1;}
+.semaforo-date{font-size:11px;color:var(--gray400);}
+
+/* ── FORMULARIO DOCENTE ── */
+.doc-section{border:1px solid var(--gray200);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;}
+.doc-section-header{background:var(--navy);color:var(--white);padding:8px 14px;font-size:12px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;}
+.doc-section-header.teal{background:var(--teal);}
+.doc-section-header.amber{background:var(--amber);}
+.doc-section-body{padding:14px;}
+.horas-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray100);}
+.horas-row:last-child{border-bottom:none;}
+.horas-label{font-size:12px;color:var(--gray600);}
+.horas-input{padding:5px 8px;border:1px solid var(--gray200);border-radius:6px;font-size:13px;font-family:'DM Mono',monospace;text-align:right;width:100%;}
+.total-row{background:var(--navy);color:var(--white);border-radius:var(--radius);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+.total-label{font-size:12px;font-weight:500;}
+.total-value{font-size:20px;font-weight:600;font-family:'DM Mono',monospace;}
+.total-value.over{color:#fca5a5;}
+.alert-bar{background:var(--red-light);border:1px solid #fca5a5;color:var(--red);border-radius:var(--radius);padding:8px 14px;font-size:12px;display:flex;align-items:center;gap:8px;margin-top:8px;}
+
+/* ── REPORTE ── */
+.report-table{width:100%;border-collapse:collapse;font-size:12px;}
+.report-table th{background:var(--navy);color:var(--white);padding:8px 10px;text-align:center;font-weight:500;font-size:11px;}
+.report-table td{padding:7px 10px;border-bottom:1px solid var(--gray100);text-align:center;}
+.report-table tr:nth-child(even) td{background:var(--gray50);}
+.report-table .prog-cell{text-align:left;font-weight:500;}
+
+/* ── LOGIN ── */
+.login-wrap{min-height:100vh;background:linear-gradient(135deg,#1A6E2F 0%,#0F4D1E 60%,#083A16 100%);display:flex;align-items:center;justify-content:center;}
+.login-card{background:var(--white);border-radius:16px;padding:40px;width:400px;box-shadow:0 24px 64px rgba(0,0,0,0.45);border-top:5px solid var(--gold);}
+.login-logo{text-align:center;margin-bottom:28px;}
+.login-logo svg{display:block;margin:0 auto 8px;}
+.login-logo .uni{font-size:11px;color:var(--gray400);letter-spacing:2px;text-transform:uppercase;}
+.login-logo .title{font-size:18px;font-weight:600;color:var(--navy);margin-top:4px;}
+.login-logo .sub{font-size:12px;color:var(--gray400);margin-top:2px;}
+
+/* ── PROGRESS ── */
+.progress-bar{height:6px;background:var(--gray200);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--navy) 0%,var(--gold) 100%);border-radius:3px;transition:width .3s;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;background:var(--gray100);padding:3px;border-radius:var(--radius);margin-bottom:16px;}
+.tab{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;color:var(--gray600);transition:all .15s;}
+.tab.active{background:var(--white);color:var(--navy);font-weight:500;box-shadow:var(--shadow);}
+
+/* ── ROLES TABLE ── */
+.roles-tbl{width:100%;}
+.roles-tbl td,.roles-tbl th{padding:7px 12px;font-size:12px;}
+.roles-tbl th{background:var(--gray50);color:var(--gray600);font-weight:500;border-bottom:1px solid var(--gray200);}
+.roles-tbl tr{border-bottom:1px solid var(--gray100);}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:500;}
+.tag-desc{background:#dbeafe;color:#1e40af;}
+.tag-admin{background:#fce7f3;color:#9d174d;}
+
+/* ── NAV PILLS (screen nav) ── */
+.screen-nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#1A6E2F,#0F4D1E);border-radius:40px;padding:6px 10px;display:flex;gap:4px;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,0.4);border:1px solid rgba(240,200,0,0.35);}
+.snav-btn{padding:6px 14px;border-radius:30px;font-size:12px;font-weight:500;cursor:pointer;border:none;color:rgba(255,255,255,0.5);background:transparent;transition:all .15s;font-family:'DM Sans',sans-serif;}
+.snav-btn.active{background:var(--gold);color:var(--navy);font-weight:600;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 1: LOGIN
+══════════════════════════════════════════ -->
+<div id="s-login" class="screen active">
+  <div class="login-wrap" style="width:100%;">
+    <div class="login-card">
+      <div class="login-logo">
+        <img id="login-logo" style="width:260px;display:block;margin:0 auto 6px;"/>
+        <div style="font-size:12px;color:var(--gray400);margin-top:2px;">Sistema de Asignación Académica</div>
+      </div>
+      <div class="form-grid" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Correo institucional</label>
+          <input class="form-input" type="email" value="coordinadora@cecar.edu.co"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contraseña</label>
+          <input class="form-input" type="password" value="••••••••"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rol</label>
+          <select id="login-rol" class="form-select">
+            <option value="admin" selected>Administrador — Coordinadora Profesoral</option>
+            <option value="coord">Coordinador de Programa</option>
+            <option value="directivo">Directivo — Consejo Académico / Junta</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;" onclick="login()">
+          Ingresar al sistema
+        </button>
+      </div>
+      <p style="text-align:center;font-size:11px;color:var(--gray400);margin-top:16px;">CECAR 2026 · Versión 1.0</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 2: DASHBOARD — ADMINISTRADORA
+══════════════════════════════════════════ -->
+<div id="s-dashboard" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="inst">CECAR</div>
+      <div class="sys">Asignación Académica</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="role">Administrador</div>
+      <div class="name">Coord. Profesoral</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">Principal</div>
+      <div class="nav-item active" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-semaforo')"><span class="nav-dot"></span>Semáforo de envíos</div>
+      <div class="nav-section">Configuración</div>
+      <div class="nav-item" onclick="go('s-periodos')"><span class="nav-dot"></span>Periodos académicos</div>
+      <div class="nav-item" onclick="go('s-programas')"><span class="nav-dot"></span>Programas</div>
+      <div class="nav-item" onclick="go('s-docentes')"><span class="nav-dot"></span>Docentes</div>
+      <div class="nav-item" onclick="go('s-roles')"><span class="nav-dot"></span>Catálogo de roles</div>
+      <div class="nav-section">Proceso</div>
+      <div class="nav-item" onclick="go('s-formulario-admin')"><span class="nav-dot"></span>Ver asignaciones</div>
+      <div class="nav-item" onclick="go('s-consolidado')"><span class="nav-dot"></span>Consolidado</div>
+      <div class="nav-section">Reportes</div>
+      <div class="nav-item" onclick="go('s-reportes')"><span class="nav-dot"></span>Cuadro resumen</div>
+      <div class="nav-item" onclick="go('s-comparativo')"><span class="nav-dot"></span>Comparativo histórico</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Panel de control</span>
+      <span class="topbar-periodo">Periodo activo: 2026-1 — Proyección</span>
+      <button class="btn btn-secondary btn-sm">Cerrar sesión</button>
+    </div>
+    <div class="content">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Programas activos</div>
+          <div class="stat-value">26</div>
+          <div class="stat-sub">3 modalidades</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Formularios enviados</div>
+          <div class="stat-value" style="color:var(--green);">18</div>
+          <div class="stat-sub">de 26 esperados</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">En borrador</div>
+          <div class="stat-value" style="color:var(--amber);">5</div>
+          <div class="stat-sub">en proceso</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Pendientes</div>
+          <div class="stat-value" style="color:var(--red);">3</div>
+          <div class="stat-sub">sin iniciar</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Progreso del periodo 2026-1</span>
+            <span class="badge badge-blue">69% completado</span>
+          </div>
+          <div class="card-body">
+            <div class="progress-bar" style="margin-bottom:16px;height:10px;">
+              <div class="progress-fill" style="width:69%"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <span style="color:var(--green);">● Enviados</span><span style="font-weight:600;">18 programas</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <span style="color:var(--amber);">● En borrador</span><span style="font-weight:600;">5 programas</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <span style="color:var(--gray400);">● Pendientes</span><span style="font-weight:600;">3 programas</span>
+              </div>
+            </div>
+            <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--gray100);">
+              <div style="font-size:11px;color:var(--gray400);margin-bottom:6px;">Fecha límite de entrega</div>
+              <div style="font-size:14px;font-weight:600;color:var(--navy);">Viernes 15 de mayo, 2026</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Acciones rápidas</span>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+            <button class="btn btn-primary" onclick="go('s-semaforo')" style="justify-content:flex-start;">Ver semáforo de envíos</button>
+            <button class="btn btn-secondary" onclick="go('s-consolidado')" style="justify-content:flex-start;">Generar consolidado</button>
+            <button class="btn btn-secondary" onclick="go('s-reportes')" style="justify-content:flex-start;">Ver reportes</button>
+            <button class="btn btn-secondary" onclick="go('s-roles')" style="justify-content:flex-start;">Gestionar catálogo de roles</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 3: SEMÁFORO
+══════════════════════════════════════════ -->
+<div id="s-semaforo" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Semáforo de envíos</div>
+      <div class="nav-item" onclick="go('s-periodos')"><span class="nav-dot"></span>Periodos académicos</div>
+      <div class="nav-item" onclick="go('s-programas')"><span class="nav-dot"></span>Programas</div>
+      <div class="nav-item" onclick="go('s-docentes')"><span class="nav-dot"></span>Docentes</div>
+      <div class="nav-item" onclick="go('s-roles')"><span class="nav-dot"></span>Catálogo de roles</div>
+      <div class="nav-item" onclick="go('s-formulario-admin')"><span class="nav-dot"></span>Ver asignaciones</div>
+      <div class="nav-item" onclick="go('s-consolidado')"><span class="nav-dot"></span>Consolidado</div>
+      <div class="nav-item" onclick="go('s-reportes')"><span class="nav-dot"></span>Cuadro resumen</div>
+      <div class="nav-item" onclick="go('s-comparativo')"><span class="nav-dot"></span>Comparativo histórico</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Semáforo de envíos — 2026-1</span>
+      <span class="topbar-periodo">18 / 26 enviados</span>
+    </div>
+    <div class="content">
+      <div style="display:flex;gap:10px;margin-bottom:16px;">
+        <span class="badge badge-green"><span class="dot"></span>Enviado (18)</span>
+        <span class="badge badge-amber"><span class="dot"></span>En borrador (5)</span>
+        <span class="badge badge-gray"><span class="dot"></span>Pendiente (3)</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Estado por programa</span></div>
+        <div class="card-body">
+          <table class="tbl">
+            <thead><tr><th>Programa</th><th>Modalidad</th><th>Coordinador</th><th>Estado</th><th>Fecha envío</th><th>Acción</th></tr></thead>
+            <tbody>
+              <tr><td>Derecho</td><td>Presencial</td><td>Coord. Derecho</td><td><span class="badge badge-green"><span class="dot"></span>Enviado</span></td><td style="font-family:'DM Mono',monospace;font-size:12px;">12/05/2026</td><td><button class="btn btn-secondary btn-sm" onclick="go('s-formulario-admin')">Ver</button></td></tr>
+              <tr><td>Admon. Empresas Presencial</td><td>Presencial</td><td>Coord. ADMON</td><td><span class="badge badge-green"><span class="dot"></span>Enviado</span></td><td style="font-family:'DM Mono',monospace;font-size:12px;">11/05/2026</td><td><button class="btn btn-secondary btn-sm" onclick="go('s-formulario-admin')">Ver</button></td></tr>
+              <tr><td>Admon. Empresas EAD</td><td>EAD</td><td>Coord. ADMON EAD</td><td><span class="badge badge-amber"><span class="dot"></span>Borrador</span></td><td style="color:var(--gray400);font-size:12px;">—</td><td><button class="btn btn-secondary btn-sm">Ver</button></td></tr>
+              <tr><td>Admon. Empresas Virtual</td><td>Virtual</td><td>Coord. ADMON Virt.</td><td><span class="badge badge-amber"><span class="dot"></span>Borrador</span></td><td style="color:var(--gray400);font-size:12px;">—</td><td><button class="btn btn-secondary btn-sm">Ver</button></td></tr>
+              <tr><td>Contaduría Pública Presencial</td><td>Presencial</td><td>Coord. Contaduría</td><td><span class="badge badge-green"><span class="dot"></span>Enviado</span></td><td style="font-family:'DM Mono',monospace;font-size:12px;">10/05/2026</td><td><button class="btn btn-secondary btn-sm" onclick="go('s-formulario-admin')">Ver</button></td></tr>
+              <tr><td>Psicología</td><td>Presencial</td><td>Coord. Psicología</td><td><span class="badge badge-gray"><span class="dot"></span>Pendiente</span></td><td style="color:var(--gray400);font-size:12px;">—</td><td><button class="btn btn-secondary btn-sm">Ver</button></td></tr>
+              <tr><td>Ing. de Sistemas</td><td>Presencial</td><td>Coord. Sistemas</td><td><span class="badge badge-green"><span class="dot"></span>Enviado</span></td><td style="font-family:'DM Mono',monospace;font-size:12px;">09/05/2026</td><td><button class="btn btn-secondary btn-sm">Ver</button></td></tr>
+              <tr><td>Ing. Industrial</td><td>Presencial</td><td>Coord. Industrial</td><td><span class="badge badge-gray"><span class="dot"></span>Pendiente</span></td><td style="color:var(--gray400);font-size:12px;">—</td><td><button class="btn btn-secondary btn-sm">Ver</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 4: PERIODOS
+══════════════════════════════════════════ -->
+<div id="s-periodos" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-semaforo')"><span class="nav-dot"></span>Semáforo de envíos</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Periodos académicos</div>
+      <div class="nav-item" onclick="go('s-programas')"><span class="nav-dot"></span>Programas</div>
+      <div class="nav-item" onclick="go('s-docentes')"><span class="nav-dot"></span>Docentes</div>
+      <div class="nav-item" onclick="go('s-roles')"><span class="nav-dot"></span>Catálogo de roles</div>
+      <div class="nav-item" onclick="go('s-formulario-admin')"><span class="nav-dot"></span>Ver asignaciones</div>
+      <div class="nav-item" onclick="go('s-consolidado')"><span class="nav-dot"></span>Consolidado</div>
+      <div class="nav-item" onclick="go('s-reportes')"><span class="nav-dot"></span>Cuadro resumen</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Gestión de periodos académicos</span>
+      <button class="btn btn-primary btn-sm">+ Nuevo periodo</button>
+    </div>
+    <div class="content">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Nuevo periodo</span></div>
+          <div class="card-body">
+            <div class="form-grid form-grid-2" style="gap:12px;">
+              <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" value="2026-2"/></div>
+              <div class="form-group"><label class="form-label">Tipo</label><select class="form-select"><option selected>Proyección</option><option>Definitivo</option></select></div>
+              <div class="form-group"><label class="form-label">Fecha inicio proceso</label><input class="form-input" type="date" value="2026-10-05"/></div>
+              <div class="form-group"><label class="form-label">Fecha cierre proceso</label><input class="form-input" type="date" value="2026-10-12"/></div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:8px;">
+              <button class="btn btn-primary">Crear y activar</button>
+              <button class="btn btn-secondary">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Periodo activo</span><span class="badge badge-green"><span class="dot"></span>Activo</span></div>
+          <div class="card-body">
+            <div style="font-size:20px;font-weight:700;color:var(--navy);font-family:'DM Mono',monospace;margin-bottom:8px;">2026-1 Proyección</div>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--gray600);">
+              <div>Inicio: <strong>05/05/2026</strong></div>
+              <div>Cierre: <strong>15/05/2026</strong></div>
+              <div>Formularios generados: <strong>26</strong></div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <button class="btn btn-danger btn-sm">Cerrar periodo</button>
+              <button class="btn btn-secondary btn-sm">Editar fechas</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Historial de periodos</span></div>
+        <div class="card-body">
+          <table class="tbl">
+            <thead><tr><th>Periodo</th><th>Tipo</th><th>Inicio</th><th>Cierre</th><th>Estado</th><th>Programas</th></tr></thead>
+            <tbody>
+              <tr><td style="font-family:'DM Mono',monospace;font-weight:600;">2026-1</td><td>Proyección</td><td>05/05/2026</td><td>15/05/2026</td><td><span class="badge badge-green">Activo</span></td><td>26</td></tr>
+              <tr><td style="font-family:'DM Mono',monospace;">2025-2</td><td>Definitivo</td><td>10/10/2025</td><td>17/10/2025</td><td><span class="badge badge-gray">Cerrado</span></td><td>26</td></tr>
+              <tr><td style="font-family:'DM Mono',monospace;">2025-1</td><td>Definitivo</td><td>05/05/2025</td><td>12/05/2025</td><td><span class="badge badge-gray">Cerrado</span></td><td>25</td></tr>
+              <tr><td style="font-family:'DM Mono',monospace;">2024-2</td><td>Definitivo</td><td>07/10/2024</td><td>14/10/2024</td><td><span class="badge badge-gray">Cerrado</span></td><td>25</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 5: PROGRAMAS
+══════════════════════════════════════════ -->
+<div id="s-programas" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-semaforo')"><span class="nav-dot"></span>Semáforo de envíos</div>
+      <div class="nav-item" onclick="go('s-periodos')"><span class="nav-dot"></span>Periodos académicos</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Programas</div>
+      <div class="nav-item" onclick="go('s-docentes')"><span class="nav-dot"></span>Docentes</div>
+      <div class="nav-item" onclick="go('s-roles')"><span class="nav-dot"></span>Catálogo de roles</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Gestión de programas académicos</span>
+      <button class="btn btn-primary btn-sm">+ Agregar programa</button>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Programas registrados (26)</span>
+          <select class="form-select" style="width:160px;padding:5px 10px;font-size:12px;"><option>Todas las modalidades</option><option>Presencial</option><option>EAD</option><option>Virtual</option></select>
+        </div>
+        <div class="card-body">
+          <table class="tbl">
+            <thead><tr><th>Programa</th><th>Facultad</th><th>Modalidad</th><th>Coordinador</th><th>Docentes</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:500;">Derecho</td><td>Ciencias Jurídicas</td><td><span class="badge badge-blue">Presencial</span></td><td>Coord. Derecho</td><td>12</td><td><span class="badge badge-green">Activo</span></td><td style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm">Editar</button><button class="btn btn-danger btn-sm">Desactivar</button></td></tr>
+              <tr><td style="font-weight:500;">Admon. Empresas Presencial</td><td>FACEA</td><td><span class="badge badge-blue">Presencial</span></td><td>Coord. ADMON</td><td>8</td><td><span class="badge badge-green">Activo</span></td><td style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm">Editar</button><button class="btn btn-danger btn-sm">Desactivar</button></td></tr>
+              <tr><td style="font-weight:500;">Admon. Empresas EAD</td><td>FACEA</td><td><span class="badge badge-teal">EAD</span></td><td>Coord. ADMON EAD</td><td>6</td><td><span class="badge badge-green">Activo</span></td><td style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm">Editar</button><button class="btn btn-danger btn-sm">Desactivar</button></td></tr>
+              <tr><td style="font-weight:500;">Admon. Empresas Virtual</td><td>FACEA</td><td><span class="badge badge-amber">Virtual</span></td><td>Coord. ADMON Virt.</td><td>5</td><td><span class="badge badge-green">Activo</span></td><td style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm">Editar</button><button class="btn btn-danger btn-sm">Desactivar</button></td></tr>
+              <tr><td style="font-weight:500;">Psicología</td><td>Humanidades y Educ.</td><td><span class="badge badge-blue">Presencial</span></td><td>Coord. Psicología</td><td>10</td><td><span class="badge badge-green">Activo</span></td><td style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm">Editar</button><button class="btn btn-danger btn-sm">Desactivar</button></td></tr>
+              <tr><td style="font-weight:500;">Ing. de Sistemas</td><td>FCBIA</td><td><span class="badge badge-blue">Presencial</span></td><td>Coord. Sistemas</td><td>9</td><td><span class="badge badge-green">Activo</span></td><td style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm">Editar</button><button class="btn btn-danger btn-sm">Desactivar</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 6: DOCENTES
+══════════════════════════════════════════ -->
+<div id="s-docentes" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-periodos')"><span class="nav-dot"></span>Periodos académicos</div>
+      <div class="nav-item" onclick="go('s-programas')"><span class="nav-dot"></span>Programas</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Docentes</div>
+      <div class="nav-item" onclick="go('s-roles')"><span class="nav-dot"></span>Catálogo de roles</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Docentes registrados en el sistema</span>
+      <span class="topbar-periodo">Solo lectura — El coordinador de cada programa gestiona sus docentes</span>
+    </div>
+    <div class="content">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header">
+          <span class="card-title">Coordinadores por programa</span>
+          <span class="badge badge-blue">Vista general</span>
+        </div>
+        <div class="card-body">
+          <table class="tbl">
+            <thead><tr><th>Programa</th><th>Facultad</th><th>Coordinador asignado</th><th>Correo</th><th>Estado formulario</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:500;">Derecho</td><td>Ciencias Jurídicas</td><td>Coord. Derecho</td><td style="font-size:12px;color:var(--gray600);">coord.derecho@cecar.edu.co</td><td><span class="badge badge-green"><span class="dot"></span>Enviado</span></td></tr>
+              <tr><td style="font-weight:500;">Admon. Empresas Presencial</td><td>FACEA</td><td>Coord. ADMON</td><td style="font-size:12px;color:var(--gray600);">coord.admon@cecar.edu.co</td><td><span class="badge badge-green"><span class="dot"></span>Enviado</span></td></tr>
+              <tr><td style="font-weight:500;">Admon. Empresas EAD</td><td>FACEA</td><td>Coord. ADMON EAD</td><td style="font-size:12px;color:var(--gray600);">coord.admon.ead@cecar.edu.co</td><td><span class="badge badge-amber"><span class="dot"></span>Borrador</span></td></tr>
+              <tr><td style="font-weight:500;">Psicología</td><td>Humanidades y Educ.</td><td>Coord. Psicología</td><td style="font-size:12px;color:var(--gray600);">coord.psicologia@cecar.edu.co</td><td><span class="badge badge-gray"><span class="dot"></span>Pendiente</span></td></tr>
+              <tr><td style="font-weight:500;">Ing. de Sistemas</td><td>FCBIA</td><td>Coord. Sistemas</td><td style="font-size:12px;color:var(--gray600);">coord.sistemas@cecar.edu.co</td><td><span class="badge badge-green"><span class="dot"></span>Enviado</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Catálogo de docentes — 2026-1</span>
+          <select class="form-select" style="width:180px;padding:5px 10px;font-size:12px;"><option>Todos los programas</option><option>Derecho</option><option>Psicología</option><option>Ing. de Sistemas</option></select>
+        </div>
+        <div class="card-body">
+          <table class="tbl">
+            <thead><tr><th>Nombre</th><th>Programa base</th><th>Tipo contrato</th><th>Nivel formación</th><th>Escalafón</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td>María González P.</td><td>Psicología</td><td>TC</td><td>Magíster</td><td>Asistente</td><td><span class="badge badge-green">Activo</span></td></tr>
+              <tr><td>Carlos Martínez R.</td><td>Ing. de Sistemas</td><td>TC</td><td>Doctor</td><td>Asociado</td><td><span class="badge badge-green">Activo</span></td></tr>
+              <tr><td>Ana Torres M.</td><td>Derecho</td><td>TC</td><td>Magíster</td><td>Auxiliar</td><td><span class="badge badge-green">Activo</span></td></tr>
+              <tr><td>Juan Pérez S.</td><td>Economía</td><td>MT</td><td>Especialista</td><td>Auxiliar</td><td><span class="badge badge-gray">Inactivo</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 7: CATÁLOGO DE ROLES
+══════════════════════════════════════════ -->
+<div id="s-roles" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-periodos')"><span class="nav-dot"></span>Periodos académicos</div>
+      <div class="nav-item" onclick="go('s-programas')"><span class="nav-dot"></span>Programas</div>
+      <div class="nav-item" onclick="go('s-docentes')"><span class="nav-dot"></span>Docentes</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Catálogo de roles</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Catálogo de roles — CU-06</span>
+      <button class="btn btn-primary btn-sm">+ Agregar rol</button>
+    </div>
+    <div class="content">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Agregar nuevo rol</span></div>
+          <div class="card-body">
+            <div class="form-grid" style="gap:10px;">
+              <div class="form-group"><label class="form-label">Nombre del rol</label><input class="form-input" placeholder="Ej: Director de Semillero de Investigación"/></div>
+              <div class="form-group"><label class="form-label">Tipo de rol</label>
+                <select class="form-select">
+                  <option>Descarga directa</option>
+                  <option>Actividad administrativa</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <button class="btn btn-primary">Guardar rol</button>
+              <button class="btn btn-secondary">Limpiar</button>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="background:var(--blue-light);border-radius:var(--radius);padding:12px 14px;font-size:12px;color:#1e40af;">
+            <strong>Descargas directas (31 roles)</strong><br/>Actividades de docencia, investigación o extensión con horas asignadas. Ej: Docente con Clases Directas, Director de Semillero.
+          </div>
+          <div style="background:#fce7f3;border-radius:var(--radius);padding:12px 14px;font-size:12px;color:#9d174d;">
+            <strong>Actividades administrativas (20 roles)</strong><br/>Cargos institucionales. Ej: Decano, Coordinador Académico, Jefe de Departamento.
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Roles registrados (51)</span>
+          <div class="tabs" style="margin-bottom:0;">
+            <div class="tab active" id="tab-desc" onclick="filterRoles('desc')">Descargas directas</div>
+            <div class="tab" id="tab-admin" onclick="filterRoles('admin')">Actividades admin.</div>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <table class="roles-tbl">
+            <thead><tr><th style="width:60px;">#</th><th>Nombre del rol</th><th style="width:160px;">Tipo</th><th style="width:100px;">Estado</th><th style="width:120px;">Acción</th></tr></thead>
+            <tbody id="roles-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 8: FORMULARIO (COORDINADOR)
+══════════════════════════════════════════ -->
+<div id="s-formulario" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Coordinador</div><div class="name">Coord. Psicología</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" data-screen="s-formulario" onclick="go('s-formulario')"><span class="nav-dot"></span>Mi formulario</div>
+      <div class="nav-item" data-screen="s-formulario-enviado" onclick="go('s-formulario-enviado')"><span class="nav-dot"></span>Estado del envío</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Formulario de asignación — Psicología 2026-1</span>
+      <span class="badge badge-amber"><span class="dot"></span>En borrador</span>
+      <span style="font-size:12px;color:var(--gray400);">Cierre: 15/05/2026</span>
+    </div>
+    <div class="content">
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <button class="btn btn-secondary">Guardar borrador</button>
+        <button class="btn btn-primary" onclick="go('s-formulario-enviado')">Enviar definitivamente</button>
+      </div>
+
+      <!-- Docente 1 -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header">
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--navy);">María González Pérez</div>
+            <div style="font-size:11px;color:var(--gray400);margin-top:2px;">CC 1234567890 · TC · Magíster · Asistente · Sincelejo</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="total-row" style="border-radius:var(--radius);padding:6px 14px;margin:0;">
+              <span class="total-label" style="font-size:12px;">Total horas</span>
+              <span class="total-value" style="font-size:16px;margin-left:10px;" id="total-doc1">38</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="tabs">
+            <div class="tab active">Información personal</div>
+            <div class="tab">Descargas directas</div>
+            <div class="tab">Actividades admin.</div>
+            <div class="tab">Horas dedicación</div>
+            <div class="tab">Cursos</div>
+            <div class="tab">Investigación / Ext.</div>
+          </div>
+
+          <!-- Tab: Información personal -->
+          <div class="doc-section">
+            <div class="doc-section-header">Información del docente</div>
+            <div class="doc-section-body">
+              <div class="form-grid form-grid-3" style="gap:10px;">
+                <div class="form-group"><label class="form-label">Perfil profesional</label><input class="form-input" value="Mg. Psicología Clínica, Esp. Neuropsicología"/></div>
+                <div class="form-group"><label class="form-label">¿Activo en sector externo?</label><select class="form-select"><option selected>No</option><option>Sí</option></select></div>
+                <div class="form-group"><label class="form-label">Resultado última evaluación</label><input class="form-input" value="Excelente"/></div>
+                <div class="form-group"><label class="form-label">N.° de estudiantes</label><input class="form-input" type="number" value="65"/></div>
+                <div class="form-group"><label class="form-label">N.° cursos diferentes</label><input class="form-input" type="number" value="3"/></div>
+                <div class="form-group"><label class="form-label">Observaciones</label><input class="form-input" placeholder="Opcional"/></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Horas dedicación -->
+          <div class="doc-section">
+            <div class="doc-section-header teal">Apoyo académico</div>
+            <div class="doc-section-body">
+              <div class="horas-row" style="grid-template-columns:2fr 1fr;">
+                <span class="horas-label">Preparación de clases</span><input class="horas-input" value="4" oninput="calcTotal()"/>
+              </div>
+              <div class="horas-row" style="grid-template-columns:2fr 1fr;">
+                <span class="horas-label">Atención a estudiantes</span><input class="horas-input" value="2" oninput="calcTotal()"/>
+              </div>
+              <div class="horas-row" style="grid-template-columns:2fr 1fr;">
+                <span class="horas-label">Comunidades académicas</span><input class="horas-input" value="2" oninput="calcTotal()"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-section">
+            <div class="doc-section-header teal">Dedicación semanal por función</div>
+            <div class="doc-section-body">
+              <div class="horas-row">
+                <span class="horas-label">Horas semanales a Docencia</span>
+                <input class="horas-input" value="20"/>
+                <input class="horas-input" value="50" style="background:var(--gray50);"/>
+                <span class="horas-label" style="font-size:11px;">% docencia</span>
+                <span></span>
+              </div>
+              <div class="horas-row">
+                <span class="horas-label">Horas semanales a Investigación</span>
+                <input class="horas-input" value="10"/>
+                <input class="horas-input" value="25" style="background:var(--gray50);"/>
+                <span class="horas-label" style="font-size:11px;">% investigación</span>
+                <span></span>
+              </div>
+              <div class="horas-row">
+                <span class="horas-label">Horas semanales a Extensión</span>
+                <input class="horas-input" value="8"/>
+                <input class="horas-input" value="20" style="background:var(--gray50);"/>
+                <span class="horas-label" style="font-size:11px;">% extensión</span>
+                <span></span>
+              </div>
+              <div class="total-row" id="totalrow-doc1">
+                <span class="total-label">Total horas semanales</span>
+                <span class="total-value" id="total-main">38 / 40</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;margin-top:4px;">+ Agregar profesor</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 9: FORMULARIO ENVIADO (confirmación)
+══════════════════════════════════════════ -->
+<div id="s-formulario-enviado" class="screen" style="align-items:center;justify-content:center;background:var(--gray100);">
+  <div class="card" style="max-width:440px;width:100%;text-align:center;padding:40px;">
+    <div style="width:56px;height:56px;background:var(--green-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:28px;">✓</div>
+    <div style="font-size:18px;font-weight:600;color:var(--navy);margin-bottom:8px;">Formulario enviado</div>
+    <div style="font-size:13px;color:var(--gray600);margin-bottom:20px;">El formulario de <strong>Psicología — 2026-1</strong> fue enviado exitosamente el 12/05/2026 a las 10:32 a.m. La coordinadora ha sido notificada.</div>
+    <div style="background:var(--gray50);border-radius:var(--radius);padding:12px;text-align:left;font-size:12px;color:var(--gray600);margin-bottom:20px;">
+      <div style="font-weight:500;margin-bottom:6px;color:var(--navy);">Resumen del envío</div>
+      <div>Docentes registrados: <strong>8</strong></div>
+      <div>Sin errores de validación: <strong style="color:var(--green);">✓</strong></div>
+      <div>Horas máximas: <strong>38 / 40</strong></div>
+    </div>
+    <button class="btn btn-secondary" onclick="go('s-formulario')" style="width:100%;justify-content:center;">Volver al formulario</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 10: FORMULARIO (vista admin)
+══════════════════════════════════════════ -->
+<div id="s-formulario-admin" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-semaforo')"><span class="nav-dot"></span>Semáforo de envíos</div>
+      <div class="nav-item" onclick="go('s-periodos')"><span class="nav-dot"></span>Periodos académicos</div>
+      <div class="nav-item" onclick="go('s-programas')"><span class="nav-dot"></span>Programas</div>
+      <div class="nav-item" onclick="go('s-docentes')"><span class="nav-dot"></span>Docentes</div>
+      <div class="nav-item" onclick="go('s-roles')"><span class="nav-dot"></span>Catálogo de roles</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Ver asignaciones</div>
+      <div class="nav-item" onclick="go('s-consolidado')"><span class="nav-dot"></span>Consolidado</div>
+      <div class="nav-item" onclick="go('s-reportes')"><span class="nav-dot"></span>Cuadro resumen</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Asignaciones — Derecho 2026-1</span>
+      <span class="badge badge-green"><span class="dot"></span>Enviado</span>
+      <button class="btn btn-secondary btn-sm">Editar asignación</button>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Docentes del programa</span></div>
+        <div class="card-body">
+          <table class="tbl">
+            <thead><tr><th>Docente</th><th>Tipo</th><th>Nivel</th><th>H. Docencia</th><th>H. Invest.</th><th>H. Extensión</th><th>Total</th><th>Rol</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr>
+                <td style="font-weight:500;">Ana Torres M.</td>
+                <td>TC</td><td>Magíster</td>
+                <td style="font-family:'DM Mono',monospace;">20</td>
+                <td style="font-family:'DM Mono',monospace;">10</td>
+                <td style="font-family:'DM Mono',monospace;">8</td>
+                <td><span class="badge badge-green" style="font-family:'DM Mono',monospace;">38</span></td>
+                <td><span class="tag tag-admin">Coord. Académica</span></td>
+                <td><span class="badge badge-green">OK</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight:500;">Pedro Gómez L.</td>
+                <td>TC</td><td>Doctor</td>
+                <td style="font-family:'DM Mono',monospace;">16</td>
+                <td style="font-family:'DM Mono',monospace;">14</td>
+                <td style="font-family:'DM Mono',monospace;">10</td>
+                <td><span class="badge badge-green" style="font-family:'DM Mono',monospace;">40</span></td>
+                <td><span class="tag tag-desc">Dir. Semillero</span></td>
+                <td><span class="badge badge-green">OK</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight:500;">Luis Ramírez C.</td>
+                <td>CAT</td><td>Especialista</td>
+                <td style="font-family:'DM Mono',monospace;">12</td>
+                <td style="font-family:'DM Mono',monospace;">0</td>
+                <td style="font-family:'DM Mono',monospace;">0</td>
+                <td><span class="badge badge-green" style="font-family:'DM Mono',monospace;">12</span></td>
+                <td><span class="tag tag-desc">Clases directas</span></td>
+                <td><span class="badge badge-green">OK</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 11: CONSOLIDADO
+══════════════════════════════════════════ -->
+<div id="s-consolidado" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-semaforo')"><span class="nav-dot"></span>Semáforo de envíos</div>
+      <div class="nav-item" onclick="go('s-periodos')"><span class="nav-dot"></span>Periodos</div>
+      <div class="nav-item" onclick="go('s-programas')"><span class="nav-dot"></span>Programas</div>
+      <div class="nav-item" onclick="go('s-formulario-admin')"><span class="nav-dot"></span>Ver asignaciones</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Consolidado</div>
+      <div class="nav-item" onclick="go('s-reportes')"><span class="nav-dot"></span>Cuadro resumen</div>
+      <div class="nav-item" onclick="go('s-comparativo')"><span class="nav-dot"></span>Comparativo histórico</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Consolidado 2026-1</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-teal">Generar consolidado automático</button>
+        <button class="btn btn-secondary btn-sm">Exportar Excel</button>
+        <button class="btn btn-secondary btn-sm">Exportar PDF</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="stats" style="grid-template-columns:repeat(5,1fr);">
+        <div class="stat"><div class="stat-label">Total docentes</div><div class="stat-value">187</div></div>
+        <div class="stat"><div class="stat-label">Tiempo completo</div><div class="stat-value">98</div></div>
+        <div class="stat"><div class="stat-label">Medio tiempo</div><div class="stat-value">24</div></div>
+        <div class="stat"><div class="stat-label">Catedráticos</div><div class="stat-value">52</div></div>
+        <div class="stat"><div class="stat-label">Tutores</div><div class="stat-value">13</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Resumen por programa — Presencial</span>
+          <div style="display:flex;gap:6px;">
+            <span class="badge badge-green">18 programas enviados</span>
+            <span class="badge badge-amber">8 pendientes</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <table class="tbl">
+            <thead><tr><th>Programa</th><th>TC</th><th>MT</th><th>CAT</th><th>Total</th><th>H. Docencia</th><th>H. Invest.</th><th>H. Ext.</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:500;">Derecho</td><td>8</td><td>2</td><td>2</td><td>12</td><td style="font-family:'DM Mono',monospace;">320</td><td style="font-family:'DM Mono',monospace;">80</td><td style="font-family:'DM Mono',monospace;">56</td></tr>
+              <tr><td style="font-weight:500;">Admon. Empresas</td><td>5</td><td>1</td><td>2</td><td>8</td><td style="font-family:'DM Mono',monospace;">160</td><td style="font-family:'DM Mono',monospace;">50</td><td style="font-family:'DM Mono',monospace;">30</td></tr>
+              <tr><td style="font-weight:500;">Psicología</td><td>7</td><td>2</td><td>1</td><td>10</td><td style="font-family:'DM Mono',monospace;">200</td><td style="font-family:'DM Mono',monospace;">70</td><td style="font-family:'DM Mono',monospace;">40</td></tr>
+              <tr><td style="font-weight:500;">Ing. de Sistemas</td><td>6</td><td>2</td><td>1</td><td>9</td><td style="font-family:'DM Mono',monospace;">190</td><td style="font-family:'DM Mono',monospace;">55</td><td style="font-family:'DM Mono',monospace;">20</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 12: CUADRO RESUMEN
+══════════════════════════════════════════ -->
+<div id="s-reportes" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-consolidado')"><span class="nav-dot"></span>Consolidado</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Cuadro resumen</div>
+      <div class="nav-item" onclick="go('s-comparativo')"><span class="nav-dot"></span>Comparativo histórico</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Cuadro resumen general — 2026-1</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm">Exportar Excel</button>
+        <button class="btn btn-secondary btn-sm">Exportar PDF</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header"><span class="card-title">Resumen por tipo de contrato — Pregrado Presencial</span></div>
+        <div class="card-body">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th rowspan="2" style="text-align:left;padding-left:12px;">Facultad / Programa</th>
+                <th colspan="4">Tipo de vinculación</th>
+                <th colspan="3">Horas promedio semanales</th>
+              </tr>
+              <tr>
+                <th>TC</th><th>MT</th><th>CAT</th><th>Total</th>
+                <th>Docencia</th><th>Investigación</th><th>Extensión</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:var(--navy);color:var(--white);">
+                <td class="prog-cell" style="padding:7px 10px;font-size:12px;font-weight:600;">FAC. CIENCIAS JURÍDICAS Y POLÍTICAS</td>
+                <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+              </tr>
+              <tr><td class="prog-cell" style="padding-left:20px;">Derecho</td><td>8</td><td>2</td><td>2</td><td><strong>12</strong></td><td>26.7</td><td>6.7</td><td>4.7</td></tr>
+              <tr style="background:var(--navy);color:var(--white);">
+                <td class="prog-cell" style="padding:7px 10px;font-size:12px;font-weight:600;">FACEA</td>
+                <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+              </tr>
+              <tr><td class="prog-cell" style="padding-left:20px;">Admon. Empresas</td><td>5</td><td>1</td><td>2</td><td><strong>8</strong></td><td>20.0</td><td>6.3</td><td>3.8</td></tr>
+              <tr><td class="prog-cell" style="padding-left:20px;">Contaduría Sincelejo</td><td>4</td><td>2</td><td>1</td><td><strong>7</strong></td><td>22.0</td><td>5.5</td><td>3.0</td></tr>
+              <tr><td class="prog-cell" style="padding-left:20px;">Economía</td><td>3</td><td>1</td><td>2</td><td><strong>6</strong></td><td>18.0</td><td>5.0</td><td>2.5</td></tr>
+              <tr style="background:var(--navy);color:var(--white);">
+                <td class="prog-cell" style="padding:7px 10px;font-size:12px;font-weight:600;">FAC. HUMANIDADES Y EDUCACIÓN</td>
+                <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+              </tr>
+              <tr><td class="prog-cell" style="padding-left:20px;">Psicología</td><td>7</td><td>2</td><td>1</td><td><strong>10</strong></td><td>25.0</td><td>8.8</td><td>5.0</td></tr>
+              <tr><td class="prog-cell" style="padding-left:20px;">Trabajo Social</td><td>5</td><td>1</td><td>1</td><td><strong>7</strong></td><td>22.0</td><td>7.0</td><td>4.0</td></tr>
+              <tr style="background:var(--gray50);font-weight:600;">
+                <td class="prog-cell">TOTAL PRESENCIAL</td>
+                <td>32</td><td>9</td><td>9</td><td><strong>50</strong></td><td>22.0</td><td>6.8</td><td>3.9</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 13: COMPARATIVO HISTÓRICO
+══════════════════════════════════════════ -->
+<div id="s-comparativo" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="inst">CECAR</div><div class="sys">Asignación Académica</div></div>
+    <div class="sidebar-user"><div class="role">Administrador</div><div class="name">Coord. Profesoral</div></div>
+    <div class="sidebar-nav">
+      <div class="nav-item" onclick="go('s-dashboard')"><span class="nav-dot"></span>Panel de control</div>
+      <div class="nav-item" onclick="go('s-consolidado')"><span class="nav-dot"></span>Consolidado</div>
+      <div class="nav-item" onclick="go('s-reportes')"><span class="nav-dot"></span>Cuadro resumen</div>
+      <div class="nav-item active"><span class="nav-dot"></span>Comparativo histórico</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Comparativo estadístico histórico 2022-1 → 2026-1</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm">Exportar Excel</button>
+        <button class="btn btn-secondary btn-sm">Exportar PDF</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Evolución por periodo — Total docentes presencial</span></div>
+        <div class="card-body">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding-left:12px;">Indicador</th>
+                <th>2022-1</th><th>2022-2</th><th>2023-1</th><th>2023-2</th>
+                <th>2024-1</th><th>2024-2</th><th>2025-1</th><th>2025-2</th><th>2026-1</th>
+                <th>Var. vs ant.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="prog-cell">Total docentes TC</td><td>80</td><td>82</td><td>85</td><td>87</td><td>90</td><td>92</td><td>95</td><td>96</td><td>98</td><td style="color:var(--green);font-weight:600;">+2.1%</td></tr>
+              <tr><td class="prog-cell">Total docentes MT</td><td>20</td><td>21</td><td>22</td><td>22</td><td>23</td><td>23</td><td>24</td><td>24</td><td>24</td><td style="color:var(--gray400);">0%</td></tr>
+              <tr><td class="prog-cell">Total catedráticos</td><td>60</td><td>58</td><td>55</td><td>54</td><td>53</td><td>52</td><td>52</td><td>52</td><td>52</td><td style="color:var(--gray400);">0%</td></tr>
+              <tr><td class="prog-cell">Total doctores</td><td>18</td><td>20</td><td>22</td><td>25</td><td>28</td><td>30</td><td>33</td><td>35</td><td>38</td><td style="color:var(--green);font-weight:600;">+8.6%</td></tr>
+              <tr><td class="prog-cell">Total magísteres</td><td>65</td><td>66</td><td>68</td><td>70</td><td>72</td><td>73</td><td>74</td><td>75</td><td>76</td><td style="color:var(--green);font-weight:600;">+1.3%</td></tr>
+              <tr style="background:var(--gray50);font-weight:600;">
+                <td class="prog-cell">TOTAL DOCENTES</td>
+                <td>160</td><td>161</td><td>162</td><td>163</td><td>166</td><td>167</td><td>171</td><td>172</td><td>174</td><td style="color:var(--green);font-weight:600;">+1.2%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN: DIRECTIVO (solo consolidado, sin sidebar ni nav)
+══════════════════════════════════════════ -->
+<div id="s-directivo" class="screen" style="flex-direction:column;background:var(--gray100);">
+  <div style="height:56px;background:var(--navy);display:flex;align-items:center;padding:0 28px;gap:16px;flex-shrink:0;">
+    <img id="directivo-logo" src="Logo_cecar.png" style="height:38px;filter:brightness(0) invert(1);"/>
+    <span style="flex:1;font-size:14px;font-weight:600;color:white;">Consolidado — Vista Directivos</span>
+    <span style="font-size:12px;color:rgba(255,255,255,0.6);margin-right:12px;">Consejo Académico / Junta</span>
+    <button class="btn btn-secondary btn-sm" onclick="go('s-login')">Cerrar sesión</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:24px;">
+    <div class="stats" style="grid-template-columns:repeat(5,1fr);">
+      <div class="stat"><div class="stat-label">Total docentes</div><div class="stat-value">187</div></div>
+      <div class="stat"><div class="stat-label">Tiempo completo</div><div class="stat-value">98</div></div>
+      <div class="stat"><div class="stat-label">Medio tiempo</div><div class="stat-value">24</div></div>
+      <div class="stat"><div class="stat-label">Catedráticos</div><div class="stat-value">52</div></div>
+      <div class="stat"><div class="stat-label">Tutores</div><div class="stat-value">13</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Resumen por programa — Pregrado Presencial 2026-1</span>
+        <div style="display:flex;gap:6px;">
+          <span class="badge badge-green">18 programas enviados</span>
+          <span class="badge badge-amber">8 pendientes</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <table class="tbl">
+          <thead><tr><th>Programa</th><th>TC</th><th>MT</th><th>CAT</th><th>Total</th><th>H. Docencia</th><th>H. Invest.</th><th>H. Ext.</th></tr></thead>
+          <tbody>
+            <tr><td style="font-weight:500;">Derecho</td><td>8</td><td>2</td><td>2</td><td>12</td><td style="font-family:'DM Mono',monospace;">320</td><td style="font-family:'DM Mono',monospace;">80</td><td style="font-family:'DM Mono',monospace;">56</td></tr>
+            <tr><td style="font-weight:500;">Admon. Empresas</td><td>5</td><td>1</td><td>2</td><td>8</td><td style="font-family:'DM Mono',monospace;">160</td><td style="font-family:'DM Mono',monospace;">50</td><td style="font-family:'DM Mono',monospace;">30</td></tr>
+            <tr><td style="font-weight:500;">Psicología</td><td>7</td><td>2</td><td>1</td><td>10</td><td style="font-family:'DM Mono',monospace;">200</td><td style="font-family:'DM Mono',monospace;">70</td><td style="font-family:'DM Mono',monospace;">40</td></tr>
+            <tr><td style="font-weight:500;">Ing. de Sistemas</td><td>6</td><td>2</td><td>1</td><td>9</td><td style="font-family:'DM Mono',monospace;">190</td><td style="font-family:'DM Mono',monospace;">55</td><td style="font-family:'DM Mono',monospace;">20</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ NAV ══ -->
+<div class="screen-nav">
+  <button class="snav-btn active" id="nav-login" onclick="go('s-login')">Login</button>
+  <button class="snav-btn" id="nav-dashboard" onclick="go('s-dashboard')">Panel</button>
+  <button class="snav-btn" id="nav-semaforo" onclick="go('s-semaforo')">Semáforo</button>
+  <button class="snav-btn" id="nav-periodos" onclick="go('s-periodos')">Periodos</button>
+  <button class="snav-btn" id="nav-programas" onclick="go('s-programas')">Programas</button>
+  <button class="snav-btn" id="nav-docentes" onclick="go('s-docentes')">Docentes</button>
+  <button class="snav-btn" id="nav-roles" onclick="go('s-roles')">Roles</button>
+  <button class="snav-btn" id="nav-formulario" onclick="go('s-formulario')">Formulario</button>
+  <button class="snav-btn" id="nav-formulario-admin" onclick="go('s-formulario-admin')">Asignaciones</button>
+  <button class="snav-btn" id="nav-consolidado" onclick="go('s-consolidado')">Consolidado</button>
+  <button class="snav-btn" id="nav-reportes" onclick="go('s-reportes')">Resumen</button>
+  <button class="snav-btn" id="nav-comparativo" onclick="go('s-comparativo')">Comparativo</button>
+</div>
+
+<script>
+const rolesDesc = [
+  "Docente con clases directas","Docente investigador principal de proyecto financiación interna",
+  "Docente coinvestigador proyecto financiación interna","Investigador principal proyecto financiación externa",
+  "Co-investigador proyecto financiación externa","Tutor de joven investigador","Tutor de joven programa Delfín",
+  "Docente editor de revista científica","Coeditor de revista","Director de semillero de investigación",
+  "Director grupo de investigación","Líder de línea de investigación",
+  "Docente coordinador Centro de Innovación y Emprendimiento CIEM",
+  "Docente coordinador de prácticas de programa","Docente coordinador de centros y consultorios",
+  "Docente asesor de centros y consultorios","Docente coordinador de punto BVC",
+  "Docente con actividades de extensión y proyección social","Docente de apoyo a centro de consultoría",
+  "Docente asesor de centro de atención psicológica CAPS","Docente coordinador CAPS",
+  "Docente coordinador de práctica docencia-servicio"
+];
+const rolesAdmin = [
+  "Decano","Coordinador académico","Coordinador académico posgrado","Coordinador académico educación continua",
+  "Coordinador de evaluación para el aprendizaje","Coordinador de gestión académica",
+  "Coordinador de desarrollo profesoral","Jefe de departamento humanidades","Jefe departamento ciencias básicas",
+  "Docente coordinador de inglés institucional","Docente con funciones administrativas",
+  "Docente con funciones directivas","Docente de apoyo a registro calificado",
+  "Coordinador de investigación de la facultad","Docente líder de área","Docente de apoyo a coordinación académica",
+  "Docente de apoyo a eventos académicos","Docente con actividades de autoevaluación",
+  "Docente de apoyo a centro de excelencia","Docente asesor de consultorio jurídico",
+  "Docente coordinación consultorio jurídico y centro de conciliación",
+  "Docente apoyo adtvo dirección de investigación","Coordinador de laboratorio",
+  "Coordinador punto BVC","Docente secretario del consejo de facultad",
+  "Docente apoyo a eventos","Docente apoyo convenio CPNAA","Docente de apoyo a maestrías","Docente de apoyo a NAFF"
+];
+
+function filterRoles(type) {
+  document.getElementById('tab-desc').className = type==='desc'?'tab active':'tab';
+  document.getElementById('tab-admin').className = type==='admin'?'tab active':'tab';
+  const body = document.getElementById('roles-body');
+  const roles = type==='desc' ? rolesDesc : rolesAdmin;
+  const tagClass = type==='desc' ? 'tag-desc' : 'tag-admin';
+  const tagLabel = type==='desc' ? 'Descarga directa' : 'Actividad admin.';
+  body.innerHTML = roles.map((r,i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${r}</td>
+      <td><span class="tag ${tagClass}">${tagLabel}</span></td>
+      <td><span class="badge badge-green"><span class="dot"></span>Activo</span></td>
+      <td style="display:flex;gap:4px;">
+        <button class="btn btn-secondary btn-sm">Editar</button>
+        <button class="btn btn-danger btn-sm">Eliminar</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function go(screenId) {
+  document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = ''; });
+  const target = document.getElementById(screenId);
+  if (target) { target.classList.add('active'); target.style.display = 'flex'; }
+  document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
+    item.classList.toggle('active', item.dataset.screen === screenId);
+  });
+  document.querySelectorAll('.snav-btn').forEach(b => b.classList.remove('active'));
+  const navBtn = document.getElementById('nav-' + screenId.replace('s-',''));
+  if (navBtn) navBtn.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+filterRoles('desc');
+
+// ── LOGO ── sidebar: logo sobre píldora blanca (sin filtro, preserva colores reales)
+document.querySelectorAll('.sidebar-logo').forEach(function(el) {
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'background:#fff;border-radius:6px;padding:6px 10px;display:inline-block;';
+  var img = document.createElement('img');
+  img.src = 'Logo_cecar.png';
+  img.style.cssText = 'width:142px;display:block;';
+  wrap.appendChild(img);
+  el.innerHTML = '';
+  el.appendChild(wrap);
+});
+// Logo login (colores originales)
+var loginLogo = document.getElementById('login-logo');
+if (loginLogo) loginLogo.src = 'Logo_cecar.png';
+
+
+// ── NAV ADMIN ── mismo nav en todas las pantallas admin
+var adminNavHTML = [
+  '<div class="nav-section">Principal</div>',
+  '<div class="nav-item" data-screen="s-dashboard" onclick="go(\'s-dashboard\')"><span class="nav-dot"></span>Panel de control</div>',
+  '<div class="nav-item" data-screen="s-semaforo" onclick="go(\'s-semaforo\')"><span class="nav-dot"></span>Semáforo de envíos</div>',
+  '<div class="nav-section">Configuración</div>',
+  '<div class="nav-item" data-screen="s-periodos" onclick="go(\'s-periodos\')"><span class="nav-dot"></span>Periodos académicos</div>',
+  '<div class="nav-item" data-screen="s-programas" onclick="go(\'s-programas\')"><span class="nav-dot"></span>Programas</div>',
+  '<div class="nav-item" data-screen="s-docentes" onclick="go(\'s-docentes\')"><span class="nav-dot"></span>Docentes</div>',
+  '<div class="nav-item" data-screen="s-roles" onclick="go(\'s-roles\')"><span class="nav-dot"></span>Catálogo de roles</div>',
+  '<div class="nav-section">Proceso</div>',
+  '<div class="nav-item" data-screen="s-formulario-admin" onclick="go(\'s-formulario-admin\')"><span class="nav-dot"></span>Ver asignaciones</div>',
+  '<div class="nav-item" data-screen="s-consolidado" onclick="go(\'s-consolidado\')"><span class="nav-dot"></span>Consolidado</div>',
+  '<div class="nav-section">Reportes</div>',
+  '<div class="nav-item" data-screen="s-reportes" onclick="go(\'s-reportes\')"><span class="nav-dot"></span>Cuadro resumen</div>',
+  '<div class="nav-item" data-screen="s-comparativo" onclick="go(\'s-comparativo\')"><span class="nav-dot"></span>Comparativo histórico</div>'
+].join('');
+
+['s-dashboard','s-semaforo','s-periodos','s-programas','s-docentes','s-roles','s-formulario-admin','s-consolidado','s-reportes','s-comparativo'].forEach(function(id) {
+  var sc = document.getElementById(id);
+  if (sc) { var nav = sc.querySelector('.sidebar-nav'); if (nav) nav.innerHTML = adminNavHTML; }
+});
+document.querySelectorAll('.nav-item[data-screen="s-dashboard"]').forEach(function(el) { el.classList.add('active'); });
+
+function login() {
+  var rol = document.getElementById('login-rol').value;
+  var screenNav = document.querySelector('.screen-nav');
+  if (rol === 'directivo') {
+    if (screenNav) screenNav.style.display = 'none';
+    go('s-directivo');
+  } else {
+    if (screenNav) screenNav.style.display = 'flex';
+    go(rol === 'coord' ? 's-formulario' : 's-dashboard');
+  }
+}
+</script>
+</body>
+</html>
